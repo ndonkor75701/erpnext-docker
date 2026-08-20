@@ -1,5 +1,17 @@
 FROM thspacecode/erpnext-docker:version-16-latest
 
+USER frappe
+
+WORKDIR /home/frappe/frappe-bench
+
+RUN bench get-app \
+
+    --branch version-16 \
+
+    https://github.com/frappe/education.git
+
+RUN bench build --app education
+
 USER root
 
 RUN apt-get update \
