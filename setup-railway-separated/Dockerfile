@@ -1,16 +1,26 @@
-FROM thspacecode/erpnext-docker:version-16-latest
+FROM thspacecode/erpnext-docker:16-F60.2_E60.0
 
 USER frappe
 
 WORKDIR /home/frappe/frappe-bench
 
-RUN bench get-app \
+ARG FRAPPE_TAG=v16.61.0
+ARG ERPNEXT_TAG=v16.61.0
+ARG EDUCATION_REV=22e0910d8b4188f17b76e58d7b434354ce5a0e58
 
-    --branch version-16 \
+RUN git -C apps/frappe fetch --depth=1 upstream "refs/tags/${FRAPPE_TAG}" && \
+    git -C apps/frappe checkout --detach FETCH_HEAD && \
+    git -C apps/erpnext fetch --depth=1 upstream "refs/tags/${ERPNEXT_TAG}" && \
+    git -C apps/erpnext checkout --detach FETCH_HEAD
 
-    https://github.com/frappe/education.git
-
-RUN bench build --app education
+RUN git init /tmp/education && \
+    git -C /tmp/education fetch --depth=1 https://github.com/frappe/education.git "${EDUCATION_REV}" && \
+    git -C /tmp/education checkout -b version-16 FETCH_HEAD && \
+    bench get-app --skip-assets --branch version-16 file:///tmp/education && \
+    git -C apps/education remote set-url upstream https://github.com/frappe/education.git && \
+    bench setup requirements && \
+    bench build && \
+    env/bin/python -c "import frappe, erpnext; assert frappe.__version__ == '${FRAPPE_TAG#v}' and erpnext.__version__ == '${ERPNEXT_TAG#v}'"
 
 USER root
 

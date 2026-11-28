@@ -13,6 +13,16 @@ if [ ! -f "$SITE_CONFIG" ]; then
     /home/frappe/frappe-bench/railway-setup.sh
 fi
 
+# Complete the release migration before starting workers or serving requests.
+site_dir="/home/frappe/frappe-bench/sites/${RFP_DOMAIN_NAME}"
+migration_marker="${site_dir}/private/.migrated-frappe-16.61.0-erpnext-16.61.0"
+if [ ! -f "$migration_marker" ]; then
+    echo "-> Backing up and migrating site to 16.61.0"
+    runuser -u frappe -- bench --site "$RFP_DOMAIN_NAME" backup --with-files
+    runuser -u frappe -- bench --site "$RFP_DOMAIN_NAME" migrate
+    runuser -u frappe -- touch "$migration_marker"
+fi
+
 echo "-> Clearing cache"
 su frappe -c "bench execute frappe.cache_manager.clear_global_cache"
 
