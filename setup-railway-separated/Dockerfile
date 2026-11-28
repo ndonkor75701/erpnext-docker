@@ -19,6 +19,7 @@ RUN git init /tmp/education && \
     bench get-app --skip-assets --branch version-16 file:///tmp/education && \
     git -C apps/education remote set-url upstream https://github.com/frappe/education.git && \
     bench setup requirements && \
+    bench set-config -g -p socketio_port 9000 && \
     bench build && \
     env/bin/python -c "import frappe, erpnext; assert frappe.__version__ == '${FRAPPE_TAG#v}' and erpnext.__version__ == '${ERPNEXT_TAG#v}'"
 
